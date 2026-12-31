@@ -235,6 +235,9 @@ await press(".automatio-panel button", "Ask");
 await sees("You can go on coding");
 await until("the task on record", () => run(`localStorage.getItem("ai.automatio.task") === "job-1"`));
 await sleep(3000);
+// Without a network the plugin has to keep trying, and this test gets to put its stand-in for the service in place.
+adb("shell", "svc", "wifi", "disable");
+adb("shell", "svc", "data", "disable");
 adb("shell", "am", "force-stop", APP);
 adb("shell", "am", "start", "-n", `${APP}/.MainActivity`);
 polls = 0;
@@ -244,6 +247,8 @@ await until("Acode again", () => run(`!!window.acode && !!window.editorManager?.
 await openSidebar();
 await press('[data-action="sidebar-app"][data-id="ai.automatio"]');
 await sees("Array.prototype.at(-1)");
+adb("shell", "svc", "wifi", "enable");
+adb("shell", "svc", "data", "enable");
 
 // Read a page into a file.
 await run(`void acode.execCommand("ai.automatio.read")`);
