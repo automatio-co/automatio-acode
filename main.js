@@ -409,9 +409,9 @@
 .automatio-panel h3 { margin: 0 0 8px; font-size: 16px; }
 .automatio-panel p { margin: 8px 0; line-height: 1.4; }
 .automatio-panel textarea, .automatio-panel input[type=password] { display: block; width: 100%; box-sizing: border-box; margin: 6px 0; padding: 8px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--secondary-color); color: var(--secondary-text-color); font: inherit; resize: vertical; }
-.automatio-panel textarea, .automatio-panel input[type=password] { max-width: none; min-width: 0; }
+.automatio-panel textarea, .automatio-panel input[type=password] { width: 100% !important; max-width: none !important; min-width: 0; margin: 6px 0 !important; } /* Acode sizes every input in its sidebar by an id rule. */
 .automatio-panel textarea { height: 7.5em; min-height: 7.5em; line-height: 1.4; }
-.automatio-panel input[type=checkbox] { flex: none; width: 18px; min-width: 18px; height: 18px; margin: 0; }
+.automatio-panel input[type=checkbox] { flex: none; width: 18px !important; min-width: 18px !important; height: 18px !important; margin: 0 !important; }
 .automatio-panel label { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
 .automatio-panel button { min-height: 36px; padding: 6px 12px; border: 0; border-radius: 6px; background: var(--button-background-color); color: var(--button-text-color); font: inherit; }
 .automatio-panel button:disabled { opacity: .5; }
