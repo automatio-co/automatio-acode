@@ -163,9 +163,12 @@ adb("shell", "pm", "grant", APP, "android.permission.POST_NOTIFICATIONS");
 adb("shell", "am", "start", "-n", `${APP}/.MainActivity`);
 await sleep(15000);
 await connect();
-await until("Acode to load", () => run(`!!window.acode && !!window.editorManager?.editor && !document.querySelector("#splash, .splash")`), 180000);
+await until("Acode to load", () => run(`!!window.acode && !!window.editorManager?.editor && !!document.querySelector(".icon.menu")`), 180000);
 await sleep(5000);
 shot("1-acode");
+// The first start asks about update checks.
+await press(".prompt button", "Cancel");
+await sleep(1000);
 
 // Install through the Extensions panel, as a person does with a plugin's address.
 await openSidebar();
