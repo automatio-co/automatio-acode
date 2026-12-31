@@ -7,7 +7,13 @@ import http from "node:http";
 
 const APP = "com.foxdebug.acode";
 const PORT = 8123;
-const adb = (...args) => execFileSync("adb", args, { encoding: "utf8", maxBuffer: 5e7 });
+const adb = (...args) => execFileSync("adb", args, { encoding: "utf8", maxBuffer: 5e7, timeout: 60000 });
+const step = (text) => console.log(`${Math.round(process.uptime())}s ${text}`);
+setTimeout(() => {
+  shot("too-long");
+  console.error("the whole test took too long");
+  process.exit(1);
+}, 9 * 60000).unref();
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 fs.mkdirSync("shots", { recursive: true });
 
@@ -15,6 +21,7 @@ const server = http.createServer((_request, response) => response.end(fs.readFil
 await new Promise((done) => server.listen(PORT, "0.0.0.0", done));
 
 async function until(what, check, ms = 60000) {
+  step(`waiting for ${what}`);
   const end = Date.now() + ms;
   let last;
   while (Date.now() < end) {
@@ -31,7 +38,7 @@ async function until(what, check, ms = 60000) {
 }
 
 function shot(name) {
-  fs.writeFileSync(`shots/${name}.png`, execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 5e7 }));
+  fs.writeFileSync(`shots/${name}.png`, execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 5e7, timeout: 60000 }));
 }
 
 let socket;
@@ -45,13 +52,16 @@ async function connect() {
   const page = await until("the app's web view", async () => {
     const pid = adb("shell", "pidof", APP).trim().split(" ")[0];
     adb("forward", "tcp:9333", `localabstract:webview_devtools_remote_${pid}`);
-    const pages = await (await fetch("http://127.0.0.1:9333/json")).json();
+    const pages = await (await fetch("http://127.0.0.1:9333/json", { signal: AbortSignal.timeout(5000) })).json();
+    if (process.uptime() > 60) step(pages.map((entry) => `${entry.type} ${entry.url}`).join(", "));
     return pages.find((entry) => entry.type === "page" && entry.url.startsWith("https://localhost"));
   }, 180000);
+  step(`page ${page.url}`);
   socket = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((done, failed) => {
     socket.onopen = done;
-    socket.onerror = failed;
+    socket.onerror = () => failed(new Error("no connection to the web view"));
+    setTimeout(() => failed(new Error("the web view does not open the connection")), 20000);
   });
   socket.onmessage = ({ data }) => {
     const message = JSON.parse(data);
@@ -66,8 +76,12 @@ async function connect() {
 
 function send(method, params = {}) {
   const id = ++count;
-  return new Promise((done) => {
-    waiting.set(id, done);
+  return new Promise((done, failed) => {
+    const timer = setTimeout(() => failed(new Error(`no answer to ${method} ${String(params.expression || "").slice(0, 120)}`)), 20000);
+    waiting.set(id, (message) => {
+      clearTimeout(timer);
+      done(message);
+    });
     socket.send(JSON.stringify({ id, method, params }));
   });
 }
