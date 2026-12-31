@@ -1,0 +1,21 @@
+{
+  "id": "ai.automatio",
+  "name": "Automatio",
+  "version": "1.0.0",
+  "main": "main.js",
+  "readme": "readme.md",
+  "icon": "icon.png",
+  "changelogs": "changelogs.md",
+  "files": ["sidebar.png", "changelogs.md"],
+  "minVersionCode": 954,
+  "price": 0,
+  "license": "MIT",
+  "keywords": ["ai", "agent", "research", "web search", "assistant", "automatio"],
+  "repository": "https://github.com/automatio-co/automatio-acode",
+  "author": {
+    "name": "Automatio",
+    "email": "support@automatio.ai",
+    "url": "https://automatio.ai",
+    "github": "automatio-co"
+  }
+}

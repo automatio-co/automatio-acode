@@ -1,0 +1,11 @@
+{
+  "name": "automatio-acode",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automatio plugin for the Acode editor",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/unit.test.js",
+    "build": "node scripts/pack.js"
+  }
+}
