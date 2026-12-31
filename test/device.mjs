@@ -8,6 +8,11 @@ import http from "node:http";
 const APP = "com.foxdebug.acode";
 const PORT = 8123;
 const adb = (...args) => execFileSync("adb", args, { encoding: "utf8", maxBuffer: 5e7, timeout: 60000 });
+process.on("uncaughtException", (error) => {
+  console.error(error);
+  shot("failed");
+  process.exit(1);
+});
 const step = (text) => console.log(`${Math.round(process.uptime())}s ${text}`);
 setTimeout(() => {
   shot("too-long");
@@ -49,14 +54,28 @@ let real = true;
 let polls = 0;
 
 async function connect() {
+  // The web view swaps its renderer while the app starts, and a connection made too early is never answered.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await attach();
+    } catch (error) {
+      step(`attempt ${attempt}: ${error.message}`);
+      shot(`connect-${attempt}`);
+      step(adb("shell", "dumpsys activity activities | grep -m1 -i resumedactivity").trim());
+      socket?.close();
+      if (attempt === 8) throw error;
+      await sleep(3000);
+    }
+  }
+}
+
+async function attach() {
   const page = await until("the app's web view", async () => {
     const pid = adb("shell", "pidof", APP).trim().split(" ")[0];
     adb("forward", "tcp:9333", `localabstract:webview_devtools_remote_${pid}`);
     const pages = await (await fetch("http://127.0.0.1:9333/json", { signal: AbortSignal.timeout(5000) })).json();
-    if (process.uptime() > 60) step(pages.map((entry) => `${entry.type} ${entry.url}`).join(", "));
     return pages.find((entry) => entry.type === "page" && entry.url.startsWith("https://localhost"));
-  }, 180000);
-  step(`page ${page.url}`);
+  });
   socket = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((done, failed) => {
     socket.onopen = done;
@@ -70,14 +89,14 @@ async function connect() {
       waiting.delete(message.id);
     } else if (message.method === "Fetch.requestPaused") answer(message.params);
   };
-  await send("Runtime.enable");
-  await send("Fetch.enable", { patterns: [{ urlPattern: "https://automatio.ai/*" }] });
+  await send("Runtime.enable", {}, 10000);
+  await send("Fetch.enable", { patterns: [{ urlPattern: "https://automatio.ai/*" }] }, 10000);
 }
 
-function send(method, params = {}) {
+function send(method, params = {}, patience = 20000) {
   const id = ++count;
   return new Promise((done, failed) => {
-    const timer = setTimeout(() => failed(new Error(`no answer to ${method} ${String(params.expression || "").slice(0, 120)}`)), 20000);
+    const timer = setTimeout(() => failed(new Error(`no answer to ${method} ${String(params.expression || "").slice(0, 120)}`)), patience);
     waiting.set(id, (message) => {
       clearTimeout(timer);
       done(message);
@@ -142,6 +161,7 @@ const openSidebar = async () => {
 
 adb("shell", "pm", "grant", APP, "android.permission.POST_NOTIFICATIONS");
 adb("shell", "am", "start", "-n", `${APP}/.MainActivity`);
+await sleep(15000);
 await connect();
 await until("Acode to load", () => run(`!!window.acode && !!window.editorManager?.editor && !document.querySelector("#splash, .splash")`), 180000);
 await sleep(5000);
@@ -213,7 +233,7 @@ await sleep(3000);
 adb("shell", "am", "force-stop", APP);
 adb("shell", "am", "start", "-n", `${APP}/.MainActivity`);
 polls = 0;
-await sleep(3000);
+await sleep(15000);
 await connect();
 await until("Acode again", () => run(`!!window.acode && !!window.editorManager?.editor`), 180000);
 await openSidebar();
