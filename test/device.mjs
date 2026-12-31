@@ -145,7 +145,7 @@ const press = (selector, text) =>
   until(`${text || selector} to press`, () =>
     run(`(() => {
       const node = [...document.querySelectorAll(${JSON.stringify(selector)})].find((n) => ${JSON.stringify(text || "")} === "" || n.textContent.trim() === ${JSON.stringify(text || "")});
-      if (!node || node.disabled) return false;
+      if (!node || node.disabled || !node.offsetParent) return false;
       node.click();
       return true;
     })()`)
@@ -202,6 +202,8 @@ await run(`void acode.execCommand("ai.automatio.ask")`);
 await openSidebar();
 await sees("selected characters");
 await type(".automatio-panel textarea", "Is there a shorter way to write this?");
+const box = await run(`(() => { const p = document.querySelector(".automatio-panel"); const q = p.querySelector("textarea").getBoundingClientRect(); const c = p.querySelector("input[type=checkbox]").getBoundingClientRect(); return { high: q.height, wide: q.width / p.clientWidth, check: c.width }; })()`);
+assert.ok(box.high > 90 && box.wide > 0.85 && box.check < 25, JSON.stringify(box));
 shot("3-question");
 await press(".automatio-panel button", "Ask");
 await sees("The agent is working");

@@ -283,6 +283,8 @@
         const task = await this.call("POST", "agent", { goal: buildGoal(question, context), idempotencyKey: newKey() });
         this.job = task.jobId;
         localStorage.setItem(JOB, task.jobId);
+        this.context = null;
+        this.showContext();
         this.busy(true, "The agent is working. You can go on coding.");
         this.poll(task.jobId);
       } catch (error) {
@@ -406,7 +408,10 @@
 .automatio-panel { padding: 10px; box-sizing: border-box; overflow-y: auto; max-height: 100%; color: var(--primary-text-color); font-size: 14px; }
 .automatio-panel h3 { margin: 0 0 8px; font-size: 16px; }
 .automatio-panel p { margin: 8px 0; line-height: 1.4; }
-.automatio-panel textarea, .automatio-panel input[type=password] { width: 100%; box-sizing: border-box; margin: 6px 0; padding: 8px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--secondary-color); color: var(--secondary-text-color); font: inherit; resize: vertical; }
+.automatio-panel textarea, .automatio-panel input[type=password] { display: block; width: 100%; box-sizing: border-box; margin: 6px 0; padding: 8px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--secondary-color); color: var(--secondary-text-color); font: inherit; resize: vertical; }
+.automatio-panel textarea, .automatio-panel input[type=password] { max-width: none; min-width: 0; }
+.automatio-panel textarea { height: 7.5em; min-height: 7.5em; line-height: 1.4; }
+.automatio-panel input[type=checkbox] { flex: none; width: 18px; min-width: 18px; height: 18px; margin: 0; }
 .automatio-panel label { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
 .automatio-panel button { min-height: 36px; padding: 6px 12px; border: 0; border-radius: 6px; background: var(--button-background-color); color: var(--button-text-color); font: inherit; }
 .automatio-panel button:disabled { opacity: .5; }
