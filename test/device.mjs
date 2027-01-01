@@ -18,7 +18,7 @@ setTimeout(() => {
   shot("too-long");
   console.error("the whole test took too long");
   process.exit(1);
-}, 9 * 60000).unref();
+}, 13 * 60000).unref();
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 fs.mkdirSync("shots", { recursive: true });
 
@@ -262,6 +262,29 @@ shot("6-page");
 await openSidebar();
 await press(".automatio-panel button", "Remove API key");
 await sees("Get an API key");
+// The same panel in Chinese, after Acode was set to it.
+await run(`window.acode.require("settings").update({ lang: "zh-cn" }, false)`);
+await sleep(2000);
+adb("shell", "am", "force-stop", APP);
+adb("shell", "am", "start", "-n", `${APP}/.MainActivity`);
+await sleep(15000);
+await connect();
+await until("Acode in Chinese", () => run(`!!window.acode && !!window.editorManager?.editor && window.acode.require("settings").value.lang === "zh-cn"`), 180000);
+await openSidebar();
+await press('[data-action="sidebar-app"][data-id="ai.automatio"]');
+await sees("获取 API 密钥");
+shot("7-chinese-key");
+await type(".automatio-panel input[type=password]", "aut_made_up_for_this_test");
+await press(".automatio-panel button", "保存密钥");
+await until("the question box in Chinese", () => run(`!!document.querySelector(".automatio-panel textarea")`));
+await type(".automatio-panel textarea", "这段代码有没有更短的写法？");
+polls = 0;
+await press(".automatio-panel button", "提问");
+await sees("智能体正在工作");
+await sees("Array.prototype.at(-1)");
+await sleep(3500);
+shot("8-chinese-answer");
+
 assert.ok(!requests.some((entry) => JSON.stringify(entry.body || "").includes("aut_")), "the key never goes into a request body");
 console.log(`all steps passed, ${requests.length} requests`);
 socket.close();

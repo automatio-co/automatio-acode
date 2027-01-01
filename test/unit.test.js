@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { errorText, taskText, searchText, buildGoal, escapeHtml, MAX_GOAL } = require("../main.js");
+const { errorText, taskText, searchText, buildGoal, escapeHtml, MAX_GOAL, CHINESE, EARLY, t, useLanguage } = require("../main.js");
+const source = require("node:fs").readFileSync(require("node:path").join(__dirname, "../main.js"), "utf8");
 
 test("an error shows the reason and what fixes it, once", () => {
   assert.equal(errorText(402, { error: "No credits left.", remedy: { action: "Add credits." } }), "No credits left. Add credits.");
@@ -38,4 +39,17 @@ test("the question comes first and the whole stays within the API's limit", () =
 
 test("text for a dialog cannot carry markup", () => {
   assert.equal(escapeHtml("<img src=x onerror='1'>&"), "&#60;img src=x onerror=&#39;1&#39;&#62;&#38;");
+});
+
+test("every text has a Chinese version that keeps its value", () => {
+  const used = [...source.matchAll(/\bt\("([^"]+)"/g)].map(([, text]) => text).concat(Object.values(EARLY));
+  assert.deepEqual([...new Set(used)].sort(), Object.keys(CHINESE).sort());
+  for (const [english, chinese] of Object.entries(CHINESE)) assert.equal(chinese.includes("{0}"), english.includes("{0}"), english);
+});
+
+test("the language is the one of Acode", () => {
+  for (const [language, text] of [["zh-cn", "提问"], ["zh-CN", "提问"], ["zh-tw", "Ask"], ["en-us", "Ask"], [undefined, "Ask"]]) {
+    useLanguage(language);
+    assert.equal(t("Ask"), text);
+  }
 });
