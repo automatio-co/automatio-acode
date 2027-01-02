@@ -6,6 +6,9 @@
   const JOB = `${ID}.task`;
   const MAX_GOAL = 25000;
   const POLL_MS = 4000;
+  // An agent can begin with a remark about its work. Only what stands below the marker line goes into the file.
+  const MARKER_RULE = "If you write a remark about your work, put a line that holds only === TEXT === between it and the text or code that is asked for.";
+  const MARKER = /^[ \t*`]*={3,}[ \t]*TEXT[ \t]*={3,}[ \t*`]*$/im;
   const EARLY = {
     credit_limit: "The task reached its credit limit, so the answer may be incomplete.",
     account_credits: "The account ran out of credits, so the answer may be incomplete.",
@@ -88,6 +91,14 @@
     return [...new Set(parts)].join(" ") || t("Automatio answered with error {0}.", status);
   }
 
+  function splitAnswer(result) {
+    const line = MARKER.exec(result);
+    if (!line) return { remark: "", answer: result };
+    const before = result.slice(0, line.index).trim();
+    const after = result.slice(line.index + line[0].length).trim();
+    return after ? { remark: before, answer: after } : { remark: "", answer: before };
+  }
+
   /** What the person reads for a task, whatever its state. */
   function taskText(task) {
     const notes = [];
@@ -98,7 +109,8 @@
     if (task.status === "cancelled") notes.push(t("The task was stopped."));
     if (task.stoppedEarly) notes.push(t(EARLY[task.stoppedEarly] || "") || t("The task ended early, so the answer may be incomplete."));
     if (task.resultWithheld) notes.push(t("The answer uses your Google data, so it is shown only on automatio.ai."));
-    const answer = task.result || "";
+    const { remark, answer } = splitAnswer(task.result || "");
+    if (remark) notes.push(remark);
     if (!answer && !notes.length) notes.push(t("The task ended without an answer."));
     return { answer, note: notes.join(" ") };
   }
@@ -111,7 +123,7 @@
 
   /** The question, with the selected text or the open file behind it when the person asked for that. */
   function buildGoal(question, context) {
-    const head = question.trim();
+    const head = `${question.trim()}\n\n${MARKER_RULE}`;
     if (!context?.text) return head.slice(0, MAX_GOAL);
     const intro = `\n\n${context.label}:\n`;
     const room = MAX_GOAL - head.length - intro.length;
@@ -498,5 +510,5 @@
     });
     acode.setPluginUnmount(ID, () => app.destroy());
   }
-  if (typeof module !== "undefined") module.exports = { errorText, taskText, searchText, buildGoal, escapeHtml, MAX_GOAL, CHINESE, EARLY, t, useLanguage };
+  if (typeof module !== "undefined") module.exports = { errorText, taskText, searchText, buildGoal, escapeHtml, MAX_GOAL, MARKER_RULE, CHINESE, EARLY, t, useLanguage };
 })();

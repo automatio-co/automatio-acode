@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { errorText, taskText, searchText, buildGoal, escapeHtml, MAX_GOAL, CHINESE, EARLY, t, useLanguage } = require("../main.js");
+const { errorText, taskText, searchText, buildGoal, escapeHtml, MAX_GOAL, MARKER_RULE, CHINESE, EARLY, t, useLanguage } = require("../main.js");
 const source = require("node:fs").readFileSync(require("node:path").join(__dirname, "../main.js"), "utf8");
 
 test("an error shows the reason and what fixes it, once", () => {
@@ -22,6 +22,13 @@ test("a task says what happened in every state", () => {
   assert.match(taskText({ status: "completed", result: "" }).note, /without an answer/);
 });
 
+test("a remark before the text is shown apart and never inserted", () => {
+  const done = (result) => taskText({ status: "completed", result });
+  assert.deepEqual(done("I have the facts.\n\n=== TEXT ===\n\nlet x = 1;\n"), { answer: "let x = 1;", note: "I have the facts." });
+  assert.deepEqual(done("Title\n===\n\nText"), { answer: "Title\n===\n\nText", note: "" });
+  assert.deepEqual(done("All of it\n\n=== TEXT ==="), { answer: "All of it", note: "" });
+});
+
 test("search results are plain lines", () => {
   assert.equal(searchText({ results: [{ title: "A", url: "https://a.example", description: "d" }, { url: "https://b.example" }, {}] }), "A\nhttps://a.example\nd\n\nhttps://b.example\nhttps://b.example");
   assert.equal(searchText({ results: [] }), "Nothing found.");
@@ -29,11 +36,11 @@ test("search results are plain lines", () => {
 });
 
 test("the question comes first and the whole stays within the API's limit", () => {
-  assert.equal(buildGoal(" Explain ", null), "Explain");
-  assert.equal(buildGoal("Explain", { label: "Selected text from a.js", text: "let x" }), "Explain\n\nSelected text from a.js:\nlet x");
+  assert.equal(buildGoal(" Explain ", null), `Explain\n\n${MARKER_RULE}`);
+  assert.equal(buildGoal("Explain", { label: "Selected text from a.js", text: "let x" }), `Explain\n\n${MARKER_RULE}\n\nSelected text from a.js:\nlet x`);
   const long = buildGoal("Explain", { label: "The file b.js", text: "y".repeat(40000) });
   assert.equal(long.length, MAX_GOAL);
-  assert.ok(long.startsWith("Explain\n\nThe file b.js:\ny"));
+  assert.ok(long.startsWith(`Explain\n\n${MARKER_RULE}\n\nThe file b.js:\ny`));
   assert.equal(buildGoal("q".repeat(30000), { label: "l", text: "t" }).length, MAX_GOAL);
 });
 

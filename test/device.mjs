@@ -209,7 +209,7 @@ await press(".automatio-panel button", "Ask");
 await sees("The agent is working");
 await sees("Array.prototype.at(-1)");
 const asked = requests.find((entry) => entry.at === "POST /api/v1/agent");
-assert.match(asked.body.goal, /^Is there a shorter way to write this\?\n\nSelected text from list\.js:\nconst last = list/);
+assert.match(asked.body.goal, /^Is there a shorter way to write this\?\n\n.*=== TEXT ===.*\n\nSelected text from list\.js:\nconst last = list/);
 assert.ok(asked.body.idempotencyKey);
 assert.equal(await run(`document.querySelectorAll(".automatio-panel img").length + (window.hacked || 0)`), 0);
 await sleep(3500);
