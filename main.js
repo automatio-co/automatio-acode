@@ -7,7 +7,7 @@
   const MAX_GOAL = 25000;
   const POLL_MS = 4000;
   // An agent can begin with a remark about its work. Only what stands below the marker line goes into the file.
-  const MARKER_RULE = "If you write a remark about your work, put a line that holds only === TEXT === between it and the text or code that is asked for.";
+  const MARKER_RULE = "Write a line that holds only === TEXT === directly before the text or code that is asked for. A remark about your work stands above that line.";
   const MARKER = /^[ \t*`]*={3,}[ \t]*TEXT[ \t]*={3,}[ \t*`]*$/im;
   const EARLY = {
     credit_limit: "The task reached its credit limit, so the answer may be incomplete.",
